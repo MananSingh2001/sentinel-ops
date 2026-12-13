@@ -1,0 +1,23 @@
+{
+  "name": "sentinel-ops",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Policy-Enforced Hybrid Agentic Code & Incident Reviewer",
+  "packageManager": "pnpm@8.10.0",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "pnpm --filter @sentinel-ops/shared build && pnpm --filter @sentinel-ops/mcp-repo-server build && pnpm --filter @sentinel-ops/api build",
+    "typecheck": "pnpm -r typecheck",
+    "typecheck:shared": "pnpm --filter @sentinel-ops/shared typecheck",
+    "test": "pnpm --filter @sentinel-ops/shared build && pnpm --filter @sentinel-ops/mcp-repo-server build && pnpm --filter @sentinel-ops/mcp-repo-server test && pnpm --filter @sentinel-ops/api test",
+    "eval": "echo \"Eval runner will be implemented in Milestone 5\"",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.2"
+  }
+}

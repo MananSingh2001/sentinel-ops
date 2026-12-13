@@ -1,0 +1,26 @@
+{
+  "name": "@sentinel-ops/mcp-repo-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Custom MCP server (repo_search, read_file_lines, get_git_diff, propose_patch)",
+  "type": "module",
+  "main": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./dist/src/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/src/index.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsc -p tsconfig.test.json && node --test dist-test/test/*.test.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@sentinel-ops/shared": "workspace:*",
+    "zod": "^3.24.2"
+  }
+}

@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-test/
+.next/
+.turbo/
+.env
+.env.local
+*.log
+*.tsbuildinfo
+postgres-data/

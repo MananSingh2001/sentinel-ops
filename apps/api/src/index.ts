@@ -1,0 +1,87 @@
+import { pathToFileURL } from "node:url";
+import { Pool } from "pg";
+import { loadApiConfig } from "./config.js";
+import { SentinelOrchestrator } from "./agent/orchestrator.js";
+import {
+  InMemoryRunStore,
+  PostgresRunStore,
+  type RunStore,
+} from "./db/store.js";
+import { GeminiClient } from "./llm/geminiClient.js";
+import { OllamaClient } from "./llm/ollamaClient.js";
+import {
+  HybridEmbeddingProvider,
+  HybridRunbookRetriever,
+} from "./rag/hybridRetriever.js";
+import { ModelRouter } from "./router/modelRouter.js";
+import { buildApiServer } from "./server.js";
+
+export * from "./config.js";
+export * from "./pipeline/redactor.js";
+export * from "./llm/schemaUtils.js";
+export * from "./llm/ollamaClient.js";
+export * from "./llm/geminiClient.js";
+export * from "./router/modelRouter.js";
+export * from "./rag/hybridRetriever.js";
+export * from "./db/store.js";
+export * from "./agent/citationVerifier.js";
+export * from "./agent/orchestrator.js";
+export * from "./server.js";
+
+async function start(): Promise<void> {
+  const cfg = loadApiConfig();
+  let pool: Pool | undefined;
+  let store: RunStore;
+
+  if (cfg.databaseUrl) {
+    pool = new Pool({ connectionString: cfg.databaseUrl });
+    const pgStore = new PostgresRunStore(pool);
+    await pgStore.migrate();
+    store = pgStore;
+  } else {
+    store = new InMemoryRunStore();
+  }
+
+  const ollama = new OllamaClient({
+    baseUrl: cfg.ollamaBaseUrl,
+    model: cfg.ollamaModel,
+    embedModel: cfg.ollamaEmbedModel,
+    numCtx: cfg.ollamaNumCtx,
+  });
+  const gemini = new GeminiClient({
+    apiKey: cfg.geminiApiKey,
+    model: cfg.geminiModel,
+  });
+  const router = new ModelRouter({ ollama, gemini });
+  const retriever = new HybridRunbookRetriever({
+    ...(pool ? { pool } : {}),
+    embedder: new HybridEmbeddingProvider(ollama),
+  });
+  const orchestrator = new SentinelOrchestrator({
+    store,
+    router,
+    retriever,
+    defaultRepoRoot: cfg.repoRoot,
+  });
+
+  const app = await buildApiServer({
+    store,
+    orchestrator,
+    retriever,
+    webUrl: cfg.webUrl,
+  });
+
+  await app.listen({ port: cfg.port, host: "0.0.0.0" });
+  console.log(`SentinelOps API listening on http://localhost:${cfg.port}`);
+}
+
+const isEntrypoint =
+  process.argv[1] !== undefined &&
+  import.meta.url === pathToFileURL(process.argv[1]).href;
+
+if (isEntrypoint) {
+  start().catch((err: unknown) => {
+    console.error("Failed to start SentinelOps API:", err);
+    process.exitCode = 1;
+  });
+}

@@ -1,0 +1,12 @@
+{
+  "name": "@sentinel-ops/web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SentinelOps Next.js observability dashboard, trace viewer & approval UI",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@sentinel-ops/shared": "workspace:*"
+  }
+}
