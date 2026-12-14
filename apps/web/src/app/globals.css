@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #090d16;
-  --bg-panel: #0f1624;
-  --bg-elevated: #151e31;
-  --border-subtle: #1e293b;
-  --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
+  --bg-canvas: #000000;
+  --bg-panel: #080a0f;
+  --bg-elevated: #0f141d;
+  --border-subtle: #27272a;
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
 }
 
 body {
@@ -21,14 +21,14 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #090d16;
+  background: #000000;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
+  background: #27272a;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: #38bdf8;
 }

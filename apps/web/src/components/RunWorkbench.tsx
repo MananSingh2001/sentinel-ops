@@ -162,18 +162,18 @@ export function RunWorkbench({ initialRuns }: { initialRuns: RunRecord[] }) {
             the hybrid Ollama + Gemini policy pipeline.
           </p>
         </div>
-        <div className="flex items-center gap-2 text-xs text-slate-400">
-          <span className="inline-flex items-center gap-1.5 rounded border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-emerald-300">
+        <div className="flex items-center gap-2 text-xs text-zinc-400">
+          <span className="inline-flex items-center gap-1.5 rounded border border-sky-500/30 bg-sky-500/10 px-2.5 py-1 font-mono text-sky-300">
             <Cpu className="h-3.5 w-3.5" />
             Local: llama3.2:3b (ctx &le; 4096)
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded border border-sky-500/30 bg-sky-500/10 px-2.5 py-1 font-mono text-sky-300">
+          <span className="inline-flex items-center gap-1.5 rounded border border-orange-500/30 bg-orange-500/10 px-2.5 py-1 font-mono text-orange-300">
             <Sparkles className="h-3.5 w-3.5" />
             Cloud: Gemini Escalation
           </span>
           <Link
-            href="/scan"
-            className="inline-flex items-center gap-1.5 rounded border border-slate-700 bg-slate-900 px-2.5 py-1 font-medium text-slate-200 transition hover:border-emerald-500/50 hover:text-emerald-300"
+            href="/"
+            className="inline-flex items-center gap-1.5 rounded border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 font-medium text-sky-300 transition hover:bg-sky-500/25"
           >
             Scan Public GitHub Repo
             <ArrowRight className="h-3.5 w-3.5" />
@@ -198,34 +198,34 @@ export function RunWorkbench({ initialRuns }: { initialRuns: RunRecord[] }) {
             return (
               <div
                 key={fixture.id}
-                className="flex flex-col justify-between rounded-xl border border-slate-800 bg-[#0f1624] p-4 transition hover:border-slate-700"
+                className="flex flex-col justify-between rounded-xl border border-zinc-800 bg-[#080a0f] p-4 transition hover:border-sky-500/40"
               >
                 <div className="space-y-2.5">
-                  <div className="inline-block rounded bg-slate-800/90 px-2 py-0.5 font-mono text-[11px] text-sky-300">
+                  <div className="inline-block rounded border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 font-mono text-[11px] text-sky-300">
                     {fixture.badge}
                   </div>
-                  <h3 className="text-sm font-semibold text-slate-100">
+                  <h3 className="text-sm font-semibold text-zinc-100">
                     {fixture.label}
                   </h3>
-                  <p className="text-xs leading-relaxed text-slate-400">
+                  <p className="text-xs leading-relaxed text-zinc-400">
                     {fixture.description}
                   </p>
-                  <ul className="space-y-1 pt-1 text-[11px] text-slate-400">
+                  <ul className="space-y-1 pt-1 text-[11px] text-zinc-400">
                     {fixture.expectedSignals.map((sig) => (
                       <li key={sig} className="flex items-start gap-1.5">
-                        <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
+                        <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-orange-400" />
                         <span>{sig}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
 
-                <div className="mt-4 flex items-center gap-2 border-t border-slate-800/80 pt-3">
+                <div className="mt-4 flex items-center gap-2 border-t border-zinc-800/80 pt-3">
                   <button
                     type="button"
                     disabled={submitting}
                     onClick={() => void submitPayload(fixture.payload, fixture.id)}
-                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-sky-400 px-3 py-2 text-xs font-semibold text-black transition hover:bg-sky-300 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Play className="h-3.5 w-3.5" />
                     {isRunning ? "Running..." : "Run Fixture"}

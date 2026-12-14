@@ -42,25 +42,25 @@ export function NavBar() {
   }, [pathname]);
 
   const navItems = [
-    { href: "/", label: "Run Workbench", icon: Terminal },
-    { href: "/scan", label: "GitHub Scanner", icon: Globe },
+    { href: "/", label: "Scan Repo", icon: Globe },
+    { href: "/workbench", label: "Demo Workbench", icon: Terminal },
     { href: "/approvals", label: "Approval Queue", icon: CheckSquare, badge: pendingCount },
     { href: "/metrics", label: "Eval & Cost", icon: BarChart3 },
   ];
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-800/90 bg-[#090d16]/95 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-zinc-800/90 bg-black/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-6">
-          <Link href="/" className="flex items-center gap-2.5 text-slate-100">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">
+          <Link href="/" className="flex items-center gap-2.5 text-zinc-100">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-sky-500/40 bg-sky-500/10 text-sky-400">
               <ShieldCheck className="h-4 w-4" />
             </span>
             <span className="text-base font-semibold tracking-tight">
               SentinelOps
             </span>
-            <span className="hidden rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[11px] text-slate-400 sm:inline-block">
-              Hybrid Guardrails
+            <span className="hidden rounded border border-orange-500/30 bg-orange-500/10 px-2 py-0.5 font-mono text-[11px] text-orange-300 sm:inline-block">
+              Local + Cloud Hybrid
             </span>
           </Link>
 
@@ -69,8 +69,10 @@ export function NavBar() {
               const Icon = item.icon;
               const isActive =
                 item.href === "/"
-                  ? pathname === "/" || pathname.startsWith("/runs/")
-                  : pathname.startsWith(item.href);
+                  ? pathname === "/" || pathname.startsWith("/scan")
+                  : item.href === "/workbench"
+                    ? pathname.startsWith("/workbench") || pathname.startsWith("/runs/")
+                    : pathname.startsWith(item.href);
 
               return (
                 <Link
@@ -78,14 +80,14 @@ export function NavBar() {
                   href={item.href}
                   className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
                     isActive
-                      ? "bg-slate-800 text-white"
-                      : "text-slate-400 hover:bg-slate-900 hover:text-slate-200"
+                      ? "border border-sky-500/40 bg-sky-500/15 text-sky-300"
+                      : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100"
                   }`}
                 >
                   <Icon className="h-4 w-4" />
                   <span>{item.label}</span>
                   {item.badge !== undefined && item.badge > 0 && (
-                    <span className="rounded-full bg-amber-500/20 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-amber-300">
+                    <span className="rounded-full bg-orange-500/20 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-orange-300">
                       {item.badge}
                     </span>
                   )}
@@ -95,22 +97,22 @@ export function NavBar() {
           </nav>
         </div>
 
-        <div className="flex items-center gap-2 rounded-full border border-slate-800 bg-slate-900/70 px-3 py-1 text-xs">
+        <div className="flex items-center gap-2 rounded-full border border-zinc-800 bg-zinc-950 px-3 py-1 text-xs">
           <Activity
             className={`h-3.5 w-3.5 ${
               apiMode === "live"
-                ? "text-emerald-400"
+                ? "text-sky-400"
                 : apiMode === "demo"
-                  ? "text-sky-400"
-                  : "text-slate-400"
+                  ? "text-orange-400"
+                  : "text-zinc-400"
             }`}
           />
-          <span className="font-mono text-slate-300">
+          <span className="font-mono text-zinc-300">
             {apiMode === "live"
-              ? "API Connected"
+              ? "API Live"
               : apiMode === "demo"
-                ? "Demo Replay Mode"
-                : "Checking API..."}
+                ? "Hosted Scanner + Demo"
+                : "Checking..."}
           </span>
         </div>
       </div>

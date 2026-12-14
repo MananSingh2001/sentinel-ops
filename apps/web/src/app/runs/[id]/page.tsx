@@ -31,8 +31,8 @@ export default async function RunDetailPage({
           {loadError ?? `Run ${id} was not found.`}
         </p>
         <Link
-          href="/"
-          className="inline-block rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
+          href="/workbench"
+          className="inline-block rounded-lg bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700"
         >
           &larr; Return to Workbench
         </Link>

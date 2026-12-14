@@ -121,8 +121,8 @@ export function TraceWaterfall({ detail: initialDetail }: { detail: RunDetailRes
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
           <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-slate-200"
+            href="/workbench"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-sky-300"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to Workbench
