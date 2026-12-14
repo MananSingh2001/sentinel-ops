@@ -1,4 +1,6 @@
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { pathToFileURL } from "node:url";
+import type { FastifyInstance } from "fastify";
 import { Pool } from "pg";
 import { loadApiConfig } from "./config.js";
 import { SentinelOrchestrator } from "./agent/orchestrator.js";
@@ -38,7 +40,9 @@ export * from "./webhooks/githubWebhook.js";
 export * from "./demo/demoResponders.js";
 export * from "./demo/seedRunner.js";
 
-async function start(): Promise<void> {
+let cachedAppPromise: Promise<FastifyInstance> | null = null;
+
+export async function createConfiguredApiApp(): Promise<FastifyInstance> {
   const cfg = loadApiConfig();
   let pool: Pool | undefined;
   let store: RunStore;
@@ -85,7 +89,7 @@ async function start(): Promise<void> {
     eventBus,
   });
 
-  const app = await buildApiServer({
+  return buildApiServer({
     store,
     orchestrator,
     retriever,
@@ -95,7 +99,27 @@ async function start(): Promise<void> {
       : {}),
     webUrl: cfg.webUrl,
   });
+}
 
+async function getApp(): Promise<FastifyInstance> {
+  if (!cachedAppPromise) {
+    cachedAppPromise = createConfiguredApiApp();
+  }
+  return cachedAppPromise;
+}
+
+export default async function handler(
+  req: IncomingMessage,
+  res: ServerResponse,
+): Promise<void> {
+  const app = await getApp();
+  await app.ready();
+  app.server.emit("request", req, res);
+}
+
+async function start(): Promise<void> {
+  const cfg = loadApiConfig();
+  const app = await getApp();
   await app.listen({ port: cfg.port, host: "0.0.0.0" });
   console.log(`SentinelOps API listening on http://localhost:${cfg.port}`);
 }
@@ -104,7 +128,7 @@ const isEntrypoint =
   process.argv[1] !== undefined &&
   import.meta.url === pathToFileURL(process.argv[1]).href;
 
-if (isEntrypoint || process.env.VERCEL === "1") {
+if (isEntrypoint && process.env.VERCEL !== "1") {
   start().catch((err: unknown) => {
     console.error("Failed to start SentinelOps API:", err);
     process.exitCode = 1;
