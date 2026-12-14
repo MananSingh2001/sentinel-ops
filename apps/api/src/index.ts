@@ -7,6 +7,11 @@ import {
   PostgresRunStore,
   type RunStore,
 } from "./db/store.js";
+import {
+  createDemoGeminiCaller,
+  createDemoOllamaFetch,
+  seedDemoRunbooks,
+} from "./demo/demoResponders.js";
 import { GeminiClient } from "./llm/geminiClient.js";
 import { OllamaClient } from "./llm/ollamaClient.js";
 import {
@@ -27,6 +32,8 @@ export * from "./db/store.js";
 export * from "./agent/citationVerifier.js";
 export * from "./agent/orchestrator.js";
 export * from "./server.js";
+export * from "./demo/demoResponders.js";
+export * from "./demo/seedRunner.js";
 
 async function start(): Promise<void> {
   const cfg = loadApiConfig();
@@ -42,21 +49,28 @@ async function start(): Promise<void> {
     store = new InMemoryRunStore();
   }
 
+  const demoMode = process.env.SENTINEL_DEMO_MODE === "true";
+
   const ollama = new OllamaClient({
     baseUrl: cfg.ollamaBaseUrl,
     model: cfg.ollamaModel,
     embedModel: cfg.ollamaEmbedModel,
     numCtx: cfg.ollamaNumCtx,
+    ...(demoMode ? { fetchImpl: createDemoOllamaFetch() } : {}),
   });
   const gemini = new GeminiClient({
     apiKey: cfg.geminiApiKey,
     model: cfg.geminiModel,
+    ...(demoMode ? { caller: createDemoGeminiCaller() } : {}),
   });
   const router = new ModelRouter({ ollama, gemini });
   const retriever = new HybridRunbookRetriever({
     ...(pool ? { pool } : {}),
     embedder: new HybridEmbeddingProvider(ollama),
   });
+  if (demoMode) {
+    await seedDemoRunbooks(retriever);
+  }
   const orchestrator = new SentinelOrchestrator({
     store,
     router,

@@ -2,9 +2,12 @@ node_modules/
 dist/
 dist-test/
 .next/
+next-env.d.ts
 .turbo/
 .env
 .env.local
+.env.*.local
+evals/results/tmp*
 *.log
 *.tsbuildinfo
 postgres-data/

@@ -151,7 +151,9 @@ export class SentinelOrchestrator {
             estimated_cost_usd: params.metrics.estimated_cost_usd,
           }
         : { escalated: false, estimated_cost_usd: 0 }),
-      ...(params.durationMs !== undefined ? { duration_ms: params.durationMs } : {}),
+      ...(params.durationMs !== undefined && !params.metrics
+        ? { latency_ms: params.durationMs }
+        : {}),
       payload: params.payload ?? {},
       created_at: new Date().toISOString(),
     });
