@@ -52,7 +52,9 @@ async function start(): Promise<void> {
     store = new InMemoryRunStore();
   }
 
-  const demoMode = process.env.SENTINEL_DEMO_MODE === "true";
+  const demoMode =
+    process.env.SENTINEL_DEMO_MODE === "true" ||
+    (process.env.VERCEL === "1" && process.env.SENTINEL_DEMO_MODE !== "false");
 
   const ollama = new OllamaClient({
     baseUrl: cfg.ollamaBaseUrl,

@@ -5,7 +5,7 @@
   "description": "SentinelOps Next.js observability dashboard, trace viewer & approval UI",
   "scripts": {
     "dev": "next dev -p 3000",
-    "build": "next build",
+    "build": "pnpm --filter @sentinel-ops/shared build && next build",
     "start": "next start -p 3000",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "tsc -p tsconfig.test.json && node --test dist-test/test/*.test.js"
