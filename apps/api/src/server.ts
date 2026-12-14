@@ -39,12 +39,18 @@ export async function buildApiServer(
   const webhookDeduplicator = new WebhookDeliveryDeduplicator();
 
   await app.register(cors, {
-    origin: deps.webUrl ? [deps.webUrl, "http://localhost:3000"] : true,
+    origin:
+      deps.webUrl && process.env.VERCEL !== "1"
+        ? [deps.webUrl, "http://localhost:3000"]
+        : true,
   });
 
-  app.get("/health", async () => {
-    return { ok: true, service: "sentinel-ops-api" };
+  const healthHandler = async () => ({
+    ok: true,
+    service: "sentinel-ops-api",
   });
+  app.get("/health", healthHandler);
+  app.get("/api/health", healthHandler);
 
   app.post("/api/runs", async (request, reply) => {
     const query = request.query as { async?: string };

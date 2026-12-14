@@ -26,8 +26,10 @@ export function loadApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     : 4096;
 
   return {
-    port: Number(env.API_PORT ?? 4000),
-    webUrl: env.WEB_URL ?? "http://localhost:3000",
+    port: Number(env.PORT ?? env.API_PORT ?? 4000),
+    webUrl:
+      env.WEB_URL?.trim() ||
+      (env.VERCEL_URL ? `https://${env.VERCEL_URL}` : "http://localhost:3000"),
     databaseUrl: env.DATABASE_URL?.trim() || undefined,
     repoRoot: path.resolve(env.REPO_ROOT?.trim() || process.cwd()),
     ollamaBaseUrl: (env.OLLAMA_BASE_URL ?? DEFAULT_ROUTING_POLICY.ollama.baseUrl).replace(/\/$/, ""),

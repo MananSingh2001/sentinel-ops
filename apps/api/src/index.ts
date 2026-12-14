@@ -102,7 +102,7 @@ const isEntrypoint =
   process.argv[1] !== undefined &&
   import.meta.url === pathToFileURL(process.argv[1]).href;
 
-if (isEntrypoint) {
+if (isEntrypoint || process.env.VERCEL === "1") {
   start().catch((err: unknown) => {
     console.error("Failed to start SentinelOps API:", err);
     process.exitCode = 1;

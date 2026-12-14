@@ -17,10 +17,29 @@ import {
 } from "./demoStore";
 
 export function getApiBaseUrl(): string {
-  return (
-    process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
-    "http://localhost:4000"
-  );
+  if (typeof window === "undefined") {
+    const bound = process.env.API_URL?.trim();
+    if (bound) {
+      return bound.replace(/\/$/, "");
+    }
+  }
+  const publicUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
+  if (publicUrl) {
+    return publicUrl.replace(/\/$/, "");
+  }
+  return typeof window === "undefined" ? "http://localhost:4000" : "";
+}
+
+export function resolveApiUrl(path: string): string {
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  if (typeof window === "undefined") {
+    const boundBase = process.env.API_URL?.trim();
+    if (boundBase) {
+      return new URL(normalizedPath, boundBase).toString();
+    }
+  }
+  const base = getApiBaseUrl();
+  return base ? `${base}${normalizedPath}` : normalizedPath;
 }
 
 export function isDemoModeForced(): boolean {
@@ -34,7 +53,7 @@ async function apiFetch<T>(
   path: string,
   init: RequestInit = {},
 ): Promise<T> {
-  const url = `${getApiBaseUrl()}${path}`;
+  const url = resolveApiUrl(path);
   const res = await fetch(url, {
     ...init,
     cache: "no-store",
@@ -69,7 +88,7 @@ export async function checkApiHealth(): Promise<{
     return { ok: true, service: "sentinel-ops-demo", demoMode: true };
   }
   try {
-    const res = await apiFetch<{ ok: boolean; service: string }>("/health");
+    const res = await apiFetch<{ ok: boolean; service: string }>("/api/health");
     return { ...res, demoMode: false };
   } catch {
     return { ok: true, service: "sentinel-ops-demo-fallback", demoMode: true };
@@ -95,7 +114,7 @@ export async function createRun(
 }
 
 export function getRunStreamUrl(runId: string): string {
-  return `${getApiBaseUrl()}/api/runs/${encodeURIComponent(runId)}/stream`;
+  return resolveApiUrl(`/api/runs/${encodeURIComponent(runId)}/stream`);
 }
 
 export async function listRuns(limit = 30): Promise<RunRecord[]> {
