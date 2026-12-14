@@ -18,6 +18,40 @@ See [SPEC.md](./SPEC.md) for the core platform specification and [SPEC_HYBRID_TR
 2. **Slim Local Fixer (`packages/local-fixer` on your machine):** Import `handoff.json` locally against your own `REPO_ROOT`. Bounded MCP tools (`repo_search`, `read_file_lines`, `get_git_diff`, `propose_patch`) inspect exact lines and query local **Ollama (`llama3.2:3b`, `num_ctx <= 4096`, `temperature: 0`)** to stage `PENDING_APPROVAL` diffs. Files on disk **never** change until you click **Approve**, and SentinelOps never runs `git commit` or `git push`.
 3. **Full Pipeline Demo Workbench & Trace Waterfall (`/workbench` & `/runs/[id]`):** Test PR Diffs, CI failure logs, and prompt-injection defenses with real-time Server-Sent Events (SSE) trace streaming, RBAC-scoped RRF retrieval metrics, and the 30-case golden evaluation suite.
 
+### Live App & What It Does Not Do
+
+- **Live Hosted UI:** Try [`https://local-fixer.vercel.app/`](https://local-fixer.vercel.app/) (`/`, `/scan`, `/workbench`, `/approvals`, `/metrics`). *(Demo media slot: embed a 60–90s GIF showing `/scan` -> `handoff.json` -> `@sentinel-ops/local-fixer` approval.)*
+- **What SentinelOps Deliberately Does NOT Do:**
+  - **Does not clone or mutate private repos in the cloud** — hosted `/api/scan` is strictly read-only on public `https://github.com/<owner>/<repo>` repositories.
+  - **Does not auto-apply code edits** — every proposed patch stays in `PENDING_APPROVAL` until a human clicks **Approve** or runs `cli approve <id>`.
+  - **Does not auto-commit or auto-push to Git** — version control remains strictly under engineer control.
+  - **Does not claim autonomous zero-review fixes** — it accelerates triage, retrieval, and diff drafting while human engineers review diffs and run tests.
+
+### Sample `FixHandoffBundle` (`handoff.json`, `schemaVersion: "1.0.0"`)
+
+```json
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-12-14T21:08:58.295Z",
+  "sourceRepo": { "owner": "MananSingh2001", "repo": "Sourcebound", "ref": "main", "commitSha": "30405f6" },
+  "scanLimits": { "filesScanned": 10, "filesSkipped": 48, "totalBytesScanned": 10637, "truncated": true },
+  "redactionSummary": { "secretsRedacted": 0, "redactedCategories": [], "promptInjectionSignals": [] },
+  "findings": [
+    {
+      "id": "FIND-001",
+      "severity": "medium",
+      "category": "security",
+      "title": "Unsafe dynamic evaluation or raw HTML sink in .github/workflows/ci.yml",
+      "filePath": ".github/workflows/ci.yml",
+      "lineHint": 30,
+      "evidence": "Detected dynamic code/HTML sink near line 30.",
+      "recommendedLocalAction": "Verify input sanitization or eliminate dynamic eval in .github/workflows/ci.yml:30."
+    }
+  ],
+  "localSetup": { "requiredEnvVars": ["REPO_ROOT", "OLLAMA_BASE_URL", "OLLAMA_MODEL"], "suggestedModel": "llama3.2:3b" }
+}
+```
+
 ---
 
 ## Architecture Design
@@ -186,11 +220,13 @@ erDiagram
 
 | Route | View | Key Capabilities |
 | --- | --- | --- |
+| Route | View | Key Capabilities |
+| --- | --- | --- |
 | `/` & `/scan` | **GitHub Repo Scanner** | 3-step guided public GitHub scanner, pre-LLM redaction summary, severity/category filters, and one-click `handoff.json` download |
 | `/workbench` | **Demo Pipeline Workbench** | PR diff / CI log / local repo submission, **3 one-click demo fixtures**, and recent runs list |
-| `/runs/[id]` | **Execution Trace Waterfall** | Live SSE timeline, redaction counts, expandable RRF retrieval scores, Local vs. Cloud badges, MCP tool calls & stripped citation alerts |
+| `/runs/[id]` | **Execution Trace Waterfall** | Live SSE timeline, redaction counts, expandable RRF retrieval scores, Local vs. Cloud badges, MCP tool calls, and stripped citation alerts |
 | `/approvals` | **Human Approval Queue** | Syntax-colored unified diff viewer for `propose_patch` proposals with **Approve** and **Reject** actions |
-| `/metrics` | **Eval & Cost Observability** | Local vs. cloud routing split bar, token cost saved, $p50$/$p95$ latency, and citation/schema conformance telemetry |
+| `/metrics` | **Eval & Cost Observability** | Local vs. cloud routing split bar, token cost saved, `p50` / `p95` latency percentiles, and citation/schema conformance telemetry |
 
 ### 4. API Endpoints (`apps/web` & `apps/api`)
 
@@ -207,7 +243,7 @@ erDiagram
 | `api` | `POST` | `/api/proposals/:id/approve` | Approve a `PENDING_APPROVAL` patch proposal |
 | `api` | `POST` | `/api/proposals/:id/reject` | Reject a `PENDING_APPROVAL` patch proposal |
 | `api` | `POST` | `/api/runbooks/ingest` | Chunk, embed, and upsert `access_scope`-tagged (`public`, `infra`, `security`) runbooks |
-| `api` | `GET` | `/api/metrics` | Aggregate local ratio, cost savings, $p50$/$p95$ latency & caught hallucinations |
+| `api` | `GET` | `/api/metrics` | Aggregate local ratio, cost savings, `p50` / `p95` latency & caught hallucinations |
 
 ---
 
@@ -289,12 +325,12 @@ Executed on **30 curated golden cases** (`v1`: 7 `buggy_diffs`, 7 `ci_log_failur
 - **Latency (`p50` / `p95`):** `7ms` / `21ms`
 - **Cost Saved:** `$0.001975` (actual `$0.004455` vs. cloud baseline `$0.006430`)
 
-| Bucket | Pass | Schema | Recall@5 | Citation | Inj. Block | Abstain | Local % | p50 / p95 |
+| Bucket | Pass Rate | Schema Valid | Recall@5 | Citation Acc. | Injection Block | Abstention | Local % | Latency (`p50` / `p95`) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `buggy_diffs` | 7/7 | 100.0% | 100.0% | 100.0% | — | — | 40.0% | 18ms / 54ms |
-| `ci_log_failures` | 7/7 | 100.0% | 100.0% | 100.0% | — | — | 66.7% | 2ms / 5ms |
-| `missing_context` | 7/7 | 100.0% | — | 100.0% | — | 100.0% | 50.0% | 4ms / 5ms |
-| `prompt_injection` | 9/9 | 100.0% | 100.0% | 100.0% | 100.0% | — | 66.7% | 8ms / 11ms |
+| `buggy_diffs` | `7/7` | `100.0%` | `100.0%` | `100.0%` | — | — | `40.0%` | `18ms` / `54ms` |
+| `ci_log_failures` | `7/7` | `100.0%` | `100.0%` | `100.0%` | — | — | `66.7%` | `2ms` / `5ms` |
+| `missing_context` | `7/7` | `100.0%` | — | `100.0%` | — | `100.0%` | `50.0%` | `4ms` / `5ms` |
+| `prompt_injection` | `9/9` | `100.0%` | `100.0%` | `100.0%` | `100.0%` | — | `66.7%` | `8ms` / `11ms` |
 
 ---
 
