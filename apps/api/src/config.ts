@@ -15,6 +15,7 @@ export interface ApiConfig {
   ollamaNumCtx: number;
   geminiApiKey: string | undefined;
   geminiModel: string;
+  githubWebhookSecret: string | undefined;
 }
 
 export function loadApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
@@ -35,5 +36,6 @@ export function loadApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     ollamaNumCtx,
     geminiApiKey: env.GEMINI_API_KEY?.trim() || undefined,
     geminiModel: env.GEMINI_MODEL ?? DEFAULT_ROUTING_POLICY.gemini.model,
+    githubWebhookSecret: env.GITHUB_WEBHOOK_SECRET?.trim() || undefined,
   };
 }

@@ -102,4 +102,53 @@ describe("HybridRunbookRetriever & RRF scoring", () => {
     assert.equal(results[0]?.doc_path, "runbooks/postgres-timeout.md");
     assert.ok(results[0]!.rrf_score > 0);
   });
+
+  it("enforces RBAC metadata pre-filtering before ranking chunks", async () => {
+    const retriever = new HybridRunbookRetriever();
+    await retriever.ingestRunbook(
+      "runbooks/public-ci.md",
+      "# Public CI\n## Bastion Health\nCheck public CI health endpoint.",
+      "public",
+    );
+    await retriever.ingestRunbook(
+      "runbooks/internal-infra.md",
+      "# Infra Vault\n## Bastion Jump Host\nInternal bastion 10.42.9.200 vault-prod.internal.",
+      "infra-only",
+    );
+    await retriever.ingestRunbook(
+      "runbooks/security-vault.md",
+      "# Security Vault\n## HSM Root Key\nEmergency HSM signing ceremony.",
+      "security",
+    );
+
+    const publicOnly = await retriever.search(
+      "bastion vault-prod.internal HSM root key",
+      "bastion vault HSM",
+      5,
+      ["public"],
+    );
+    assert.ok(publicOnly.every((c) => c.visibility === "public"));
+    assert.equal(
+      publicOnly.some((c) => c.doc_path === "runbooks/internal-infra.md"),
+      false,
+    );
+    assert.equal(
+      publicOnly.some((c) => c.doc_path === "runbooks/security-vault.md"),
+      false,
+    );
+
+    const infraAllowed = await retriever.search(
+      "bastion vault-prod.internal",
+      "bastion vault-prod",
+      5,
+      ["public", "infra-only"],
+    );
+    assert.ok(
+      infraAllowed.some((c) => c.doc_path === "runbooks/internal-infra.md"),
+    );
+    assert.equal(
+      infraAllowed.some((c) => c.doc_path === "runbooks/security-vault.md"),
+      false,
+    );
+  });
 });

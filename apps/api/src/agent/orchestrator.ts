@@ -10,6 +10,7 @@ import {
   RunRecordSchema,
   RunbookQueryRewriteOutputSchema,
   TraceStepRecordSchema,
+  getAllowedVisibilitiesForRole,
   type AgentLoopBudget,
   type CreateRunRequest,
   type EscalationReason,
@@ -26,11 +27,15 @@ import {
 } from "@sentinel-ops/shared";
 import { z } from "zod";
 import { estimateGeminiCostUsd } from "../llm/geminiClient.js";
-import { redactSecretsAndPii } from "../pipeline/redactor.js";
+import {
+  redactSecretsAndPii,
+  type RedactionResult,
+} from "../pipeline/redactor.js";
 import type { HybridRunbookRetriever } from "../rag/hybridRetriever.js";
 import type { ModelRouter } from "../router/modelRouter.js";
 import type { RunStore } from "../db/store.js";
 import { verifyFindingsCitations } from "./citationVerifier.js";
+import type { RunEventBus } from "./runEventBus.js";
 
 const AgentStepDecisionSchema = z.discriminatedUnion("action", [
   z.object({
@@ -99,12 +104,23 @@ function serializeArtifactForAnalysis(artifact: IngestionArtifact): {
   }
 }
 
+export interface PreparedRunContext {
+  runId: string;
+  request: CreateRunRequest;
+  rawText: string;
+  diffLineCount: number | undefined;
+  redaction: RedactionResult;
+  redactMs: number;
+  currentRun: RunRecord;
+}
+
 export class SentinelOrchestrator {
   private readonly store: RunStore;
   private readonly router: ModelRouter;
   private readonly retriever: HybridRunbookRetriever;
   private readonly defaultRepoRoot: string;
   private readonly budget: AgentLoopBudget;
+  private readonly eventBus: RunEventBus | undefined;
 
   constructor(options: {
     store: RunStore;
@@ -112,12 +128,14 @@ export class SentinelOrchestrator {
     retriever: HybridRunbookRetriever;
     defaultRepoRoot: string;
     budget?: Partial<AgentLoopBudget>;
+    eventBus?: RunEventBus;
   }) {
     this.store = options.store;
     this.router = options.router;
     this.retriever = options.retriever;
     this.defaultRepoRoot = options.defaultRepoRoot;
     this.budget = AgentLoopBudgetSchema.parse(options.budget ?? {});
+    this.eventBus = options.eventBus;
   }
 
   private async logStep(params: {
@@ -158,12 +176,11 @@ export class SentinelOrchestrator {
       created_at: new Date().toISOString(),
     });
     await this.store.appendTraceStep(step);
+    this.eventBus?.emitTraceStep(step);
   }
 
-  async executeRun(request: CreateRunRequest): Promise<RunDetailResponse> {
+  async prepareRun(request: CreateRunRequest): Promise<PreparedRunContext> {
     const runId = crypto.randomUUID();
-    const runStartMs = Date.now();
-    const repoRoot = request.repoRoot ?? this.defaultRepoRoot;
     const { rawText, diffLineCount } = serializeArtifactForAnalysis(
       request.artifact,
     );
@@ -173,7 +190,7 @@ export class SentinelOrchestrator {
     const redaction = redactSecretsAndPii(rawText);
     const redactMs = Math.max(1, Date.now() - redactStart);
 
-    let currentRun: RunRecord = RunRecordSchema.parse({
+    const currentRun: RunRecord = RunRecordSchema.parse({
       run_id: runId,
       artifact_kind: request.artifact.kind,
       status: "running",
@@ -192,6 +209,30 @@ export class SentinelOrchestrator {
     });
     await this.store.createRun(currentRun);
 
+    return {
+      runId,
+      request,
+      rawText,
+      diffLineCount,
+      redaction,
+      redactMs,
+      currentRun,
+    };
+  }
+
+  async executeRun(request: CreateRunRequest): Promise<RunDetailResponse> {
+    const prepared = await this.prepareRun(request);
+    return this.executePreparedRun(prepared);
+  }
+
+  async executePreparedRun(
+    prepared: PreparedRunContext,
+  ): Promise<RunDetailResponse> {
+    const { runId, request, diffLineCount, redaction, redactMs } = prepared;
+    let currentRun = prepared.currentRun;
+    const runStartMs = Date.now();
+    const repoRoot = request.repoRoot ?? this.defaultRepoRoot;
+
     await this.logStep({
       runId,
       spanId: "redact-1",
@@ -203,6 +244,7 @@ export class SentinelOrchestrator {
         redactionTypes: redaction.redactionTypes,
         promptInjectionDetected: redaction.report.promptInjectionDetected,
         injectionSignals: redaction.report.injectionSignals,
+        callerRole: request.callerRole ?? "developer",
       },
     });
 
@@ -281,7 +323,10 @@ export class SentinelOrchestrator {
         keywordTerms = rewriteRes.data.keywordTerms;
       }
 
-      // 3. Hybrid RRF Runbook Retrieval
+      // 3. Hybrid RRF Runbook Retrieval (with RBAC metadata pre-filtering)
+      const allowedVisibilities = getAllowedVisibilitiesForRole(
+        request.callerRole,
+      );
       const retrieveStart = Date.now();
       let retrievedChunks: RetrievedChunk[] = [];
       try {
@@ -289,6 +334,7 @@ export class SentinelOrchestrator {
           semanticQuery,
           keywordTerms.join(" "),
           5,
+          allowedVisibilities,
         );
       } catch {
         retrievedChunks = [];
@@ -302,10 +348,13 @@ export class SentinelOrchestrator {
         eventType: "retrieval_completed",
         durationMs: retrieveMs,
         payload: {
+          callerRole: request.callerRole ?? "developer",
+          allowedVisibilities,
           chunk_ids: retrievedChunks.map((c) => c.chunk_id),
           chunks: retrievedChunks.map((c) => ({
             chunk_id: c.chunk_id,
             doc_path: c.doc_path,
+            visibility: c.visibility,
             vector_rank: c.vector_rank ?? null,
             keyword_rank: c.keyword_rank ?? null,
             rrf_score: c.rrf_score,
@@ -634,6 +683,7 @@ export class SentinelOrchestrator {
           escalated: currentRun.escalated,
         },
       });
+      this.eventBus?.emitRunCompleted(currentRun);
 
       const detail = await this.store.getRun(runId);
       if (!detail) {
@@ -664,6 +714,7 @@ export class SentinelOrchestrator {
         durationMs: totalLatencyMs,
         payload: { error: message },
       });
+      this.eventBus?.emitRunCompleted(currentRun);
 
       const detail = await this.store.getRun(runId);
       if (!detail) {

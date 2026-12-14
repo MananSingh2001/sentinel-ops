@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { RunDetailResponse, TraceStepRecord } from "@sentinel-ops/shared";
 import {
   AlertOctagon,
@@ -12,16 +12,70 @@ import {
   Database,
   FileWarning,
   Lock,
+  Radio,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
   Wrench,
 } from "lucide-react";
+import { getRunDetail, getRunStreamUrl } from "@/lib/api";
 
-export function TraceWaterfall({ detail }: { detail: RunDetailResponse }) {
+export function TraceWaterfall({ detail: initialDetail }: { detail: RunDetailResponse }) {
+  const [detail, setDetail] = useState<RunDetailResponse>(initialDetail);
+  const [streaming, setStreaming] = useState(
+    initialDetail.run.status === "running",
+  );
   const { run, steps } = detail;
   const [expandedChunks, setExpandedChunks] = useState(true);
   const [expandedPayloads, setExpandedPayloads] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    setDetail(initialDetail);
+    setStreaming(initialDetail.run.status === "running");
+  }, [initialDetail]);
+
+  useEffect(() => {
+    if (detail.run.status !== "running") {
+      return;
+    }
+
+    const source = new EventSource(getRunStreamUrl(detail.run.run_id));
+    setStreaming(true);
+
+    source.addEventListener("trace_step", (ev) => {
+      try {
+        const incoming = JSON.parse((ev as MessageEvent<string>).data) as TraceStepRecord;
+        setDetail((prev) => {
+          if (prev.steps.some((s) => s.step_id === incoming.step_id)) {
+            return prev;
+          }
+          return {
+            ...prev,
+            steps: [...prev.steps, incoming],
+          };
+        });
+      } catch {
+        // Ignore malformed SSE frame
+      }
+    });
+
+    source.addEventListener("run_completed", () => {
+      setStreaming(false);
+      source.close();
+      void getRunDetail(detail.run.run_id)
+        .then((fresh) => setDetail(fresh))
+        .catch(() => undefined);
+    });
+
+    source.onerror = () => {
+      setStreaming(false);
+      source.close();
+    };
+
+    return () => {
+      source.close();
+    };
+  }, [detail.run.run_id, detail.run.status]);
 
   function togglePayload(stepId: string) {
     setExpandedPayloads((prev) => ({ ...prev, [stepId]: !prev[stepId] }));
@@ -50,6 +104,12 @@ export function TraceWaterfall({ detail }: { detail: RunDetailResponse }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
+          {streaming && (
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 font-mono font-semibold text-emerald-300">
+              <Radio className="h-3.5 w-3.5 animate-pulse" />
+              Streaming Live (SSE)
+            </span>
+          )}
           <span
             className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono font-semibold ${
               run.routing_tier === "ollama"

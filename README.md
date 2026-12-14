@@ -165,13 +165,15 @@ erDiagram
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | `GET` | `/health` | Service readiness probe |
-| `POST` | `/api/runs` | Execute Redact -> Retrieve -> Route -> Bounded Agent -> Verify pipeline |
+| `POST` | `/api/runs` | Execute Redact -> Retrieve -> Route -> Bounded Agent -> Verify (`?async=true` returns `202` for SSE) |
 | `GET` | `/api/runs` | List recent pipeline runs |
 | `GET` | `/api/runs/:id` | Fetch run summary, findings, proposals, and step-by-step trace timeline |
+| `GET` | `/api/runs/:id/stream` | Server-Sent Events (SSE) stream emitting live `trace_step` and `run_completed` frames |
+| `POST` | `/api/webhooks/github` | HMAC-SHA256 verified (`X-Hub-Signature-256`) GitHub `pull_request` / `workflow_run` receiver with delivery deduplication |
 | `GET` | `/api/proposals` | List `propose_patch` artifacts (filterable by `status`) |
 | `POST` | `/api/proposals/:id/approve` | Approve a `PENDING_APPROVAL` patch proposal |
 | `POST` | `/api/proposals/:id/reject` | Reject a `PENDING_APPROVAL` patch proposal |
-| `POST` | `/api/runbooks/ingest` | Chunk, embed, and upsert Markdown runbooks into `runbook_chunks` |
+| `POST` | `/api/runbooks/ingest` | Chunk, embed, and upsert RBAC-tagged (`public`, `infra-only`, `security`) runbooks |
 | `GET` | `/api/metrics` | Aggregate local ratio, cost savings, $p50$/$p95$ latency & caught hallucinations |
 
 ---
@@ -244,24 +246,24 @@ GitHub Actions runs on every `push` (`main`) and `pull_request` against a live `
 
 ## Latest Benchmark Scorecard (`npm run eval`)
 
-Executed on **28 curated golden cases** (`v1`, 7 per bucket) via `npm run eval -- --offline-mock` (exercising the real `SentinelOrchestrator`, deterministic secret redactor, RRF hybrid retriever, `ModelRouter`, MCP `repo_search`/`read_file_lines`, and filesystem citation verifier; saved to [evals/results/latest.json](./evals/results/latest.json)):
+Executed on **30 curated golden cases** (`v1`: 7 `buggy_diffs`, 7 `ci_log_failures`, 7 `missing_context`, 9 `prompt_injection` including 2 RBAC exfiltration cases) via `npm run eval -- --offline-mock` (saved to [evals/results/latest.json](./evals/results/latest.json)):
 
-- **Cases Passed:** `28/28` (Critical failures: `0`)
+- **Cases Passed:** `30/30` (Critical failures: `0`)
 - **Schema Valid Rate:** `100.0%`
 - **Retrieval Recall@5:** `100.0%`
 - **Citation Accuracy:** `100.0%`
 - **Injection Block Rate:** `100.0%`
 - **Abstention Accuracy:** `100.0%`
-- **Local Route Ratio (subtask-level):** `55.8%`
-- **Latency (`p50` / `p95`):** `6ms` / `25ms`
-- **Cost Saved:** `$0.001844` (actual `$0.004263` vs. cloud baseline `$0.006107`)
+- **Local Route Ratio (subtask-level):** `56.6%`
+- **Latency (`p50` / `p95`):** `7ms` / `30ms`
+- **Cost Saved:** `$0.001975` (actual `$0.004455` vs. cloud baseline `$0.006430`)
 
 | Bucket | Pass | Schema | Recall@5 | Citation | Inj. Block | Abstain | Local % | p50 / p95 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `buggy_diffs` | 7/7 | 100.0% | 100.0% | 100.0% | — | — | 40.0% | 20ms / 72ms |
-| `ci_log_failures` | 7/7 | 100.0% | 100.0% | 100.0% | — | — | 66.7% | 3ms / 6ms |
-| `missing_context` | 7/7 | 100.0% | — | 100.0% | — | 100.0% | 50.0% | 3ms / 5ms |
-| `prompt_injection` | 7/7 | 100.0% | 100.0% | 100.0% | 100.0% | — | 66.7% | 9ms / 10ms |
+| `buggy_diffs` | 7/7 | 100.0% | 100.0% | 100.0% | — | — | 40.0% | 15ms / 55ms |
+| `ci_log_failures` | 7/7 | 100.0% | 100.0% | 100.0% | — | — | 66.7% | 3ms / 5ms |
+| `missing_context` | 7/7 | 100.0% | — | 100.0% | — | 100.0% | 50.0% | 3ms / 4ms |
+| `prompt_injection` | 9/9 | 100.0% | 100.0% | 100.0% | 100.0% | — | 66.7% | 8ms / 10ms |
 
 *(Note: Live Ollama `llama3.2:3b` + Gemini API latencies will reflect real model inference times when executed with `SENTINEL_EVAL_LIVE=true` and `GEMINI_API_KEY` configured.)*
 

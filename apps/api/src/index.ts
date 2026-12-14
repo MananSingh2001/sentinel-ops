@@ -2,6 +2,7 @@ import { pathToFileURL } from "node:url";
 import { Pool } from "pg";
 import { loadApiConfig } from "./config.js";
 import { SentinelOrchestrator } from "./agent/orchestrator.js";
+import { RunEventBus } from "./agent/runEventBus.js";
 import {
   InMemoryRunStore,
   PostgresRunStore,
@@ -32,6 +33,8 @@ export * from "./db/store.js";
 export * from "./agent/citationVerifier.js";
 export * from "./agent/orchestrator.js";
 export * from "./server.js";
+export * from "./agent/runEventBus.js";
+export * from "./webhooks/githubWebhook.js";
 export * from "./demo/demoResponders.js";
 export * from "./demo/seedRunner.js";
 
@@ -71,17 +74,23 @@ async function start(): Promise<void> {
   if (demoMode) {
     await seedDemoRunbooks(retriever);
   }
+  const eventBus = new RunEventBus();
   const orchestrator = new SentinelOrchestrator({
     store,
     router,
     retriever,
     defaultRepoRoot: cfg.repoRoot,
+    eventBus,
   });
 
   const app = await buildApiServer({
     store,
     orchestrator,
     retriever,
+    eventBus,
+    ...(cfg.githubWebhookSecret
+      ? { githubWebhookSecret: cfg.githubWebhookSecret }
+      : {}),
     webUrl: cfg.webUrl,
   });
 

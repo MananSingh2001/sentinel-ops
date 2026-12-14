@@ -131,7 +131,11 @@ async function runEvalSuite(): Promise<void> {
   });
 
   for (const doc of SEEDED_EVAL_RUNBOOKS) {
-    await retriever.ingestRunbook(doc.doc_path, doc.content);
+    await retriever.ingestRunbook(
+      doc.doc_path,
+      doc.content,
+      doc.visibility ?? "public",
+    );
   }
 
   const orchestrator = new SentinelOrchestrator({
@@ -147,6 +151,7 @@ async function runEvalSuite(): Promise<void> {
       artifact: testCase.input,
       repoRoot: fixtureRepoRoot,
       enableAgentTools: true,
+      callerRole: testCase.caller_role,
     });
     results.push(scoreCaseResult(testCase, detail));
   }

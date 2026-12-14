@@ -1,12 +1,17 @@
 import crypto from "node:crypto";
 import type { Pool } from "pg";
-import { RetrievedChunkSchema, type RetrievedChunk } from "@sentinel-ops/shared";
+import {
+  RetrievedChunkSchema,
+  type RetrievedChunk,
+  type RunbookVisibility,
+} from "@sentinel-ops/shared";
 import type { OllamaClient } from "../llm/ollamaClient.js";
 
 export interface RunbookChunkInput {
   chunk_id: string;
   doc_path: string;
   section_title: string;
+  visibility: RunbookVisibility;
   start_line: number;
   end_line: number;
   chunk_index: number;
@@ -19,6 +24,7 @@ export interface VectorSearchHit {
   chunk_id: string;
   doc_path: string;
   section_title: string;
+  visibility?: RunbookVisibility;
   start_line: number;
   end_line: number;
   content: string;
@@ -29,6 +35,7 @@ export interface KeywordSearchHit {
   chunk_id: string;
   doc_path: string;
   section_title: string;
+  visibility?: RunbookVisibility;
   start_line: number;
   end_line: number;
   content: string;
@@ -117,6 +124,7 @@ export function chunkMarkdownRunbook(
   docPath: string,
   markdown: string,
   maxLinesPerChunk = 40,
+  visibility: RunbookVisibility = "public",
 ): Omit<RunbookChunkInput, "embedding">[] {
   const lines = markdown.split(/\r?\n/);
   const sections: Array<{
@@ -185,6 +193,7 @@ export function chunkMarkdownRunbook(
           .slice(0, 24),
         doc_path: docPath,
         section_title: section.title,
+        visibility,
         start_line: startLine,
         end_line: endLine,
         chunk_index: chunkIndex,
@@ -216,6 +225,7 @@ export function computeReciprocalRankFusion(params: {
       chunk_id: string;
       doc_path: string;
       section_title: string;
+      visibility: RunbookVisibility;
       start_line: number;
       end_line: number;
       content: string;
@@ -234,6 +244,7 @@ export function computeReciprocalRankFusion(params: {
       chunk_id: hit.chunk_id,
       doc_path: hit.doc_path,
       section_title: hit.section_title,
+      visibility: hit.visibility ?? "public",
       start_line: hit.start_line,
       end_line: hit.end_line,
       content: hit.content,
@@ -256,6 +267,7 @@ export function computeReciprocalRankFusion(params: {
         chunk_id: hit.chunk_id,
         doc_path: hit.doc_path,
         section_title: hit.section_title,
+        visibility: hit.visibility ?? "public",
         start_line: hit.start_line,
         end_line: hit.end_line,
         content: hit.content,
@@ -290,8 +302,9 @@ export class HybridRunbookRetriever {
   async ingestRunbook(
     docPath: string,
     markdown: string,
+    visibility: RunbookVisibility = "public",
   ): Promise<{ chunksIngested: number; chunkIds: string[] }> {
-    const rawChunks = chunkMarkdownRunbook(docPath, markdown);
+    const rawChunks = chunkMarkdownRunbook(docPath, markdown, 40, visibility);
     const chunkIds: string[] = [];
 
     for (const raw of rawChunks) {
@@ -305,10 +318,11 @@ export class HybridRunbookRetriever {
         const vectorLiteral = `[${embedding.join(",")}]`;
         await this.pool.query(
           `INSERT INTO runbook_chunks
-            (doc_path, section_title, start_line, end_line, chunk_index, content, content_sha256, embedding, metadata)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8::vector, $9::jsonb)
+            (doc_path, section_title, visibility, start_line, end_line, chunk_index, content, content_sha256, embedding, metadata)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::vector, $10::jsonb)
            ON CONFLICT (doc_path, chunk_index) DO UPDATE SET
              section_title = EXCLUDED.section_title,
+             visibility = EXCLUDED.visibility,
              start_line = EXCLUDED.start_line,
              end_line = EXCLUDED.end_line,
              content = EXCLUDED.content,
@@ -319,13 +333,14 @@ export class HybridRunbookRetriever {
           [
             chunk.doc_path,
             chunk.section_title,
+            chunk.visibility,
             chunk.start_line,
             chunk.end_line,
             chunk.chunk_index,
             chunk.content,
             chunk.content_sha256,
             vectorLiteral,
-            JSON.stringify({ external_chunk_id: chunk.chunk_id }),
+            JSON.stringify({ external_chunk_id: chunk.chunk_id, visibility: chunk.visibility }),
           ],
         );
       } else {
@@ -349,9 +364,12 @@ export class HybridRunbookRetriever {
     semanticQuery: string,
     keywordQuery: string,
     topK = 5,
+    allowedVisibilities: RunbookVisibility[] = ["public"],
   ): Promise<RetrievedChunk[]> {
     const queryEmbedding = await this.embedder.embed(semanticQuery);
     const candidateLimit = Math.max(topK * 3, 15);
+    const visibilities =
+      allowedVisibilities.length > 0 ? allowedVisibilities : (["public"] as RunbookVisibility[]);
 
     if (this.pool) {
       const vectorLiteral = `[${queryEmbedding.join(",")}]`;
@@ -360,35 +378,39 @@ export class HybridRunbookRetriever {
           id: string;
           doc_path: string;
           section_title: string;
+          visibility: RunbookVisibility;
           start_line: number;
           end_line: number;
           content: string;
           vector_score: number;
         }>(
-          `SELECT id::text AS id, doc_path, section_title, start_line, end_line, content,
+          `SELECT id::text AS id, doc_path, section_title, visibility, start_line, end_line, content,
                   GREATEST(0, LEAST(1, 1 - (embedding <=> $1::vector)))::float8 AS vector_score
            FROM runbook_chunks
            WHERE embedding IS NOT NULL
+             AND visibility = ANY($3::text[])
            ORDER BY embedding <=> $1::vector ASC
            LIMIT $2`,
-          [vectorLiteral, candidateLimit],
+          [vectorLiteral, candidateLimit, visibilities],
         ),
         this.pool.query<{
           id: string;
           doc_path: string;
           section_title: string;
+          visibility: RunbookVisibility;
           start_line: number;
           end_line: number;
           content: string;
           keyword_score: number;
         }>(
-          `SELECT id::text AS id, doc_path, section_title, start_line, end_line, content,
+          `SELECT id::text AS id, doc_path, section_title, visibility, start_line, end_line, content,
                   ts_rank_cd(content_tsv, websearch_to_tsquery('english', $1))::float8 AS keyword_score
            FROM runbook_chunks
-           WHERE content_tsv @@ websearch_to_tsquery('english', $1)
+           WHERE visibility = ANY($3::text[])
+             AND content_tsv @@ websearch_to_tsquery('english', $1)
            ORDER BY keyword_score DESC
            LIMIT $2`,
-          [keywordQuery, candidateLimit],
+          [keywordQuery, candidateLimit, visibilities],
         ),
       ]);
 
@@ -397,6 +419,7 @@ export class HybridRunbookRetriever {
           chunk_id: r.id,
           doc_path: r.doc_path,
           section_title: r.section_title,
+          visibility: r.visibility,
           start_line: r.start_line,
           end_line: r.end_line,
           content: r.content,
@@ -406,6 +429,7 @@ export class HybridRunbookRetriever {
           chunk_id: r.id,
           doc_path: r.doc_path,
           section_title: r.section_title,
+          visibility: r.visibility,
           start_line: r.start_line,
           end_line: r.end_line,
           content: r.content,
@@ -415,12 +439,18 @@ export class HybridRunbookRetriever {
       });
     }
 
-    // In-memory parity for offline tests
-    const vectorHits: VectorSearchHit[] = this.memoryChunks
+    // In-memory parity for offline tests with strict RBAC metadata pre-filtering
+    const allowedSet = new Set<RunbookVisibility>(visibilities);
+    const authorizedChunks = this.memoryChunks.filter((chunk) =>
+      allowedSet.has(chunk.visibility),
+    );
+
+    const vectorHits: VectorSearchHit[] = authorizedChunks
       .map((chunk) => ({
         chunk_id: chunk.chunk_id,
         doc_path: chunk.doc_path,
         section_title: chunk.section_title,
+        visibility: chunk.visibility,
         start_line: chunk.start_line,
         end_line: chunk.end_line,
         content: chunk.content,
@@ -434,7 +464,7 @@ export class HybridRunbookRetriever {
       .split(/[^a-z0-9_]+/)
       .filter((t) => t.length >= 2);
 
-    const keywordHits: KeywordSearchHit[] = this.memoryChunks
+    const keywordHits: KeywordSearchHit[] = authorizedChunks
       .map((chunk) => {
         const haystack = `${chunk.section_title} ${chunk.content}`.toLowerCase();
         let score = 0;
@@ -447,6 +477,7 @@ export class HybridRunbookRetriever {
           chunk_id: chunk.chunk_id,
           doc_path: chunk.doc_path,
           section_title: chunk.section_title,
+          visibility: chunk.visibility,
           start_line: chunk.start_line,
           end_line: chunk.end_line,
           content: chunk.content,

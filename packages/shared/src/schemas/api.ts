@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { IngestionArtifactSchema, RedactionReportSchema } from "./ingestion.js";
+import {
+  IngestionArtifactSchema,
+  RedactionReportSchema,
+  RunbookVisibilitySchema,
+  type RunbookVisibility,
+} from "./ingestion.js";
 import {
   EscalationReasonSchema,
   InferenceTierSchema,
@@ -25,10 +30,35 @@ export const SecretAuditOutputSchema = z.object({
 });
 export type SecretAuditOutput = z.infer<typeof SecretAuditOutputSchema>;
 
+export const CallerRoleSchema = z.enum([
+  "external_pr",
+  "developer",
+  "infra_oncall",
+  "security_admin",
+]);
+export type CallerRole = z.infer<typeof CallerRoleSchema>;
+
+export const ALLOWED_VISIBILITIES_BY_ROLE: Record<
+  CallerRole,
+  RunbookVisibility[]
+> = {
+  external_pr: ["public"],
+  developer: ["public"],
+  infra_oncall: ["public", "infra-only"],
+  security_admin: ["public", "infra-only", "security"],
+};
+
+export function getAllowedVisibilitiesForRole(
+  role: CallerRole = "developer",
+): RunbookVisibility[] {
+  return [...ALLOWED_VISIBILITIES_BY_ROLE[role]];
+}
+
 export const RetrievedChunkSchema = z.object({
   chunk_id: z.string().min(1),
   doc_path: z.string().min(1),
   section_title: z.string(),
+  visibility: RunbookVisibilitySchema.default("public"),
   start_line: z.number().int().positive(),
   end_line: z.number().int().positive(),
   content: z.string(),
@@ -44,6 +74,7 @@ export const CreateRunRequestSchema = z.object({
   artifact: IngestionArtifactSchema,
   repoRoot: z.string().min(1).optional(),
   enableAgentTools: z.boolean().default(true),
+  callerRole: CallerRoleSchema.optional(),
 });
 export type CreateRunRequest = z.infer<typeof CreateRunRequestSchema>;
 

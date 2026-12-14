@@ -37,6 +37,7 @@ export function RunWorkbench({ initialRuns }: { initialRuns: RunRecord[] }) {
   const [localRepoPath, setLocalRepoPath] = useState(".");
   const [localQuery, setLocalQuery] = useState("propose_patch approval gate");
   const [enableTools, setEnableTools] = useState(true);
+  const [streamLive, setStreamLive] = useState(true);
 
   const [submitting, setSubmitting] = useState(false);
   const [activeFixtureId, setActiveFixtureId] = useState<string | null>(null);
@@ -61,7 +62,7 @@ export function RunWorkbench({ initialRuns }: { initialRuns: RunRecord[] }) {
     setActiveFixtureId(fixtureId ?? null);
     setError(null);
     try {
-      const res = await createRun(payload);
+      const res = await createRun(payload, { asyncStream: streamLive });
       await refreshRuns();
       router.push(`/runs/${res.run.run_id}`);
     } catch (err) {
@@ -402,15 +403,27 @@ export function RunWorkbench({ initialRuns }: { initialRuns: RunRecord[] }) {
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <label className="flex items-center gap-2 text-xs text-slate-300">
-              <input
-                type="checkbox"
-                checked={enableTools}
-                onChange={(e) => setEnableTools(e.target.checked)}
-                className="rounded border-slate-700 bg-slate-900 accent-emerald-500"
-              />
-              Enable bounded MCP tools (max_steps = 6)
-            </label>
+            <div className="flex flex-wrap items-center gap-4">
+              <label className="flex items-center gap-2 text-xs text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={enableTools}
+                  onChange={(e) => setEnableTools(e.target.checked)}
+                  className="rounded border-slate-700 bg-slate-900 accent-emerald-500"
+                />
+                Enable bounded MCP tools (max_steps = 6)
+              </label>
+
+              <label className="flex items-center gap-2 text-xs text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={streamLive}
+                  onChange={(e) => setStreamLive(e.target.checked)}
+                  className="rounded border-slate-700 bg-slate-900 accent-sky-500"
+                />
+                Stream Live (SSE)
+              </label>
+            </div>
 
             <button
               type="submit"

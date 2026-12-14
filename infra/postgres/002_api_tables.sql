@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS runbook_chunks (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   doc_path TEXT NOT NULL,
   section_title TEXT NOT NULL DEFAULT '',
+  visibility TEXT NOT NULL DEFAULT 'public',
   start_line INTEGER NOT NULL,
   end_line INTEGER NOT NULL,
   chunk_index INTEGER NOT NULL,
@@ -20,6 +21,12 @@ CREATE TABLE IF NOT EXISTS runbook_chunks (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (doc_path, chunk_index)
 );
+
+ALTER TABLE runbook_chunks
+  ADD COLUMN IF NOT EXISTS visibility TEXT NOT NULL DEFAULT 'public';
+
+CREATE INDEX IF NOT EXISTS idx_runbook_chunks_visibility
+  ON runbook_chunks (visibility);
 
 CREATE INDEX IF NOT EXISTS idx_runbook_chunks_tsv
   ON runbook_chunks USING GIN (content_tsv);

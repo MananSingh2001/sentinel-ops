@@ -55,11 +55,17 @@ export async function checkApiHealth(): Promise<{ ok: boolean; service: string }
 
 export async function createRun(
   payload: CreateRunRequest,
+  options: { asyncStream?: boolean } = {},
 ): Promise<RunDetailResponse> {
-  return apiFetch<RunDetailResponse>("/api/runs", {
+  const path = options.asyncStream ? "/api/runs?async=true" : "/api/runs";
+  return apiFetch<RunDetailResponse>(path, {
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+export function getRunStreamUrl(runId: string): string {
+  return `${getApiBaseUrl()}/api/runs/${encodeURIComponent(runId)}/stream`;
 }
 
 export async function listRuns(limit = 30): Promise<RunRecord[]> {
