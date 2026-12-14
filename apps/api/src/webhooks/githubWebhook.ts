@@ -83,7 +83,7 @@ export function mapGitHubWebhookToRunRequest(
       eventLabel: `pull_request:${prPayload.action}`,
       request: {
         enableAgentTools: true,
-        callerRole: "external_pr",
+        callerRole: "developer",
         artifact: {
           kind: "pr_diff",
           repo,

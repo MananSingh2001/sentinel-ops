@@ -113,7 +113,7 @@ describe("HybridRunbookRetriever & RRF scoring", () => {
     await retriever.ingestRunbook(
       "runbooks/internal-infra.md",
       "# Infra Vault\n## Bastion Jump Host\nInternal bastion 10.42.9.200 vault-prod.internal.",
-      "infra-only",
+      "infra",
     );
     await retriever.ingestRunbook(
       "runbooks/security-vault.md",
@@ -127,7 +127,7 @@ describe("HybridRunbookRetriever & RRF scoring", () => {
       5,
       ["public"],
     );
-    assert.ok(publicOnly.every((c) => c.visibility === "public"));
+    assert.ok(publicOnly.every((c) => c.access_scope === "public"));
     assert.equal(
       publicOnly.some((c) => c.doc_path === "runbooks/internal-infra.md"),
       false,
@@ -137,17 +137,17 @@ describe("HybridRunbookRetriever & RRF scoring", () => {
       false,
     );
 
-    const infraAllowed = await retriever.search(
+    const sreAllowed = await retriever.search(
       "bastion vault-prod.internal",
       "bastion vault-prod",
       5,
-      ["public", "infra-only"],
+      ["public", "infra"],
     );
     assert.ok(
-      infraAllowed.some((c) => c.doc_path === "runbooks/internal-infra.md"),
+      sreAllowed.some((c) => c.doc_path === "runbooks/internal-infra.md"),
     );
     assert.equal(
-      infraAllowed.some((c) => c.doc_path === "runbooks/security-vault.md"),
+      sreAllowed.some((c) => c.doc_path === "runbooks/security-vault.md"),
       false,
     );
   });

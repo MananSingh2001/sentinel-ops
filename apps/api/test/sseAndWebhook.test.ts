@@ -110,9 +110,10 @@ describe("SSE live trace streaming & GitHub HMAC webhook receiver", () => {
         sseRes.headers.get("content-type") ?? "",
         /text\/event-stream/,
       );
+      assert.equal(sseRes.headers.get("x-accel-buffering"), "no");
       const sseBody = await sseRes.text();
       assert.match(sseBody, /event: trace_step/);
-      assert.match(sseBody, /event: run_completed/);
+      assert.match(sseBody, /event: done/);
     } finally {
       await app.close();
     }

@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS runbook_chunks (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   doc_path TEXT NOT NULL,
   section_title TEXT NOT NULL DEFAULT '',
-  visibility TEXT NOT NULL DEFAULT 'public',
+  access_scope TEXT NOT NULL DEFAULT 'public',
   start_line INTEGER NOT NULL,
   end_line INTEGER NOT NULL,
   chunk_index INTEGER NOT NULL,
@@ -29,6 +29,9 @@ CREATE INDEX IF NOT EXISTS idx_runbook_chunks_tsv
 
 CREATE INDEX IF NOT EXISTS idx_runbook_chunks_embedding_hnsw
   ON runbook_chunks USING hnsw (embedding vector_cosine_ops);
+
+CREATE INDEX IF NOT EXISTS idx_runbook_chunks_access_scope
+  ON runbook_chunks (access_scope);
 
 -- Trace runs and structured event stream for observability & cost attribution
 CREATE TABLE IF NOT EXISTS trace_runs (

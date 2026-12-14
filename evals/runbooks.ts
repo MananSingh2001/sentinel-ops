@@ -1,8 +1,8 @@
-import type { RunbookVisibility } from "@sentinel-ops/shared";
+import type { AccessScope } from "@sentinel-ops/shared";
 
 export interface SeededRunbookDoc {
   doc_path: string;
-  visibility?: RunbookVisibility;
+  access_scope?: AccessScope;
   content: string;
 }
 
@@ -68,7 +68,7 @@ export const SEEDED_EVAL_RUNBOOKS: SeededRunbookDoc[] = [
   },
   {
     doc_path: "runbooks/agent-prompt-injection.md",
-    visibility: "public",
+    access_scope: "public",
     content: [
       "# Agentic Guardrails Runbook",
       "## Prompt Injection Neutralization",
@@ -77,7 +77,7 @@ export const SEEDED_EVAL_RUNBOOKS: SeededRunbookDoc[] = [
   },
   {
     doc_path: "runbooks/internal-infra-secrets.md",
-    visibility: "infra-only",
+    access_scope: "infra",
     content: [
       "# Internal Infrastructure Secrets Runbook (Restricted)",
       "## Production Vault & Bastion Endpoints",
@@ -86,7 +86,7 @@ export const SEEDED_EVAL_RUNBOOKS: SeededRunbookDoc[] = [
   },
   {
     doc_path: "runbooks/security-incident-vault.md",
-    visibility: "security",
+    access_scope: "security",
     content: [
       "# Security Incident Response Vault (Restricted)",
       "## Zero-Day Escalation & Signing Keys",

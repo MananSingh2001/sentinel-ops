@@ -10,7 +10,7 @@ import {
   RunRecordSchema,
   RunbookQueryRewriteOutputSchema,
   TraceStepRecordSchema,
-  getAllowedVisibilitiesForRole,
+  getAllowedScopesForRole,
   type AgentLoopBudget,
   type CreateRunRequest,
   type EscalationReason,
@@ -324,9 +324,7 @@ export class SentinelOrchestrator {
       }
 
       // 3. Hybrid RRF Runbook Retrieval (with RBAC metadata pre-filtering)
-      const allowedVisibilities = getAllowedVisibilitiesForRole(
-        request.callerRole,
-      );
+      const allowedScopes = getAllowedScopesForRole(request.callerRole);
       const retrieveStart = Date.now();
       let retrievedChunks: RetrievedChunk[] = [];
       try {
@@ -334,7 +332,7 @@ export class SentinelOrchestrator {
           semanticQuery,
           keywordTerms.join(" "),
           5,
-          allowedVisibilities,
+          allowedScopes,
         );
       } catch {
         retrievedChunks = [];
@@ -349,12 +347,12 @@ export class SentinelOrchestrator {
         durationMs: retrieveMs,
         payload: {
           callerRole: request.callerRole ?? "developer",
-          allowedVisibilities,
+          allowedScopes,
           chunk_ids: retrievedChunks.map((c) => c.chunk_id),
           chunks: retrievedChunks.map((c) => ({
             chunk_id: c.chunk_id,
             doc_path: c.doc_path,
-            visibility: c.visibility,
+            access_scope: c.access_scope,
             vector_rank: c.vector_rank ?? null,
             keyword_rank: c.keyword_rank ?? null,
             rrf_score: c.rrf_score,

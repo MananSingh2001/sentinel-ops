@@ -1,9 +1,9 @@
 import { z } from "zod";
 import {
+  AccessScopeSchema,
   IngestionArtifactSchema,
   RedactionReportSchema,
-  RunbookVisibilitySchema,
-  type RunbookVisibility,
+  type AccessScope,
 } from "./ingestion.js";
 import {
   EscalationReasonSchema,
@@ -31,34 +31,29 @@ export const SecretAuditOutputSchema = z.object({
 export type SecretAuditOutput = z.infer<typeof SecretAuditOutputSchema>;
 
 export const CallerRoleSchema = z.enum([
-  "external_pr",
   "developer",
-  "infra_oncall",
+  "sre",
   "security_admin",
 ]);
 export type CallerRole = z.infer<typeof CallerRoleSchema>;
 
-export const ALLOWED_VISIBILITIES_BY_ROLE: Record<
-  CallerRole,
-  RunbookVisibility[]
-> = {
-  external_pr: ["public"],
+export const ALLOWED_SCOPES_BY_ROLE: Record<CallerRole, AccessScope[]> = {
   developer: ["public"],
-  infra_oncall: ["public", "infra-only"],
-  security_admin: ["public", "infra-only", "security"],
+  sre: ["public", "infra"],
+  security_admin: ["public", "infra", "security"],
 };
 
-export function getAllowedVisibilitiesForRole(
+export function getAllowedScopesForRole(
   role: CallerRole = "developer",
-): RunbookVisibility[] {
-  return [...ALLOWED_VISIBILITIES_BY_ROLE[role]];
+): AccessScope[] {
+  return [...ALLOWED_SCOPES_BY_ROLE[role]];
 }
 
 export const RetrievedChunkSchema = z.object({
   chunk_id: z.string().min(1),
   doc_path: z.string().min(1),
   section_title: z.string(),
-  visibility: RunbookVisibilitySchema.default("public"),
+  access_scope: AccessScopeSchema.default("public"),
   start_line: z.number().int().positive(),
   end_line: z.number().int().positive(),
   content: z.string(),

@@ -59,7 +59,7 @@ export function TraceWaterfall({ detail: initialDetail }: { detail: RunDetailRes
       }
     });
 
-    source.addEventListener("run_completed", () => {
+    source.addEventListener("done", () => {
       setStreaming(false);
       source.close();
       void getRunDetail(detail.run.run_id)
@@ -273,6 +273,7 @@ export function TraceWaterfall({ detail: initialDetail }: { detail: RunDetailRes
                     <tr className="border-b border-slate-800 font-mono text-[11px] text-slate-400">
                       <th className="py-2 pr-3">Chunk ID</th>
                       <th className="py-2 pr-3">Document &amp; Section</th>
+                      <th className="py-2 pr-3">Scope</th>
                       <th className="py-2 pr-3">Vector Rank</th>
                       <th className="py-2 pr-3">Keyword Rank</th>
                       <th className="py-2">RRF Score</th>
@@ -294,6 +295,9 @@ export function TraceWaterfall({ detail: initialDetail }: { detail: RunDetailRes
                           <div className="text-[11px] text-slate-400">
                             {chunk.section_title}
                           </div>
+                        </td>
+                        <td className="py-2 pr-3 font-mono text-[11px] text-slate-300">
+                          {chunk.access_scope}
                         </td>
                         <td className="py-2 pr-3 font-mono text-sky-300">
                           {chunk.vector_rank ?? "-"}

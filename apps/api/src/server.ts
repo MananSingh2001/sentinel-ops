@@ -1,9 +1,9 @@
 import Fastify, { type FastifyInstance } from "fastify";
 import cors from "@fastify/cors";
 import {
+  AccessScopeSchema,
   ApprovalDecisionBodySchema,
   CreateRunRequestSchema,
-  RunbookVisibilitySchema,
 } from "@sentinel-ops/shared";
 import { z } from "zod";
 import type { SentinelOrchestrator } from "./agent/orchestrator.js";
@@ -19,7 +19,7 @@ import {
 const IngestRunbookBodySchema = z.object({
   doc_path: z.string().min(1),
   content: z.string().min(1),
-  visibility: RunbookVisibilitySchema.default("public"),
+  access_scope: AccessScopeSchema.default("public"),
 });
 
 export interface ApiServerDeps {
@@ -102,6 +102,7 @@ export async function buildApiServer(
       "Content-Type": "text/event-stream",
       "Cache-Control": "no-cache, no-transform",
       Connection: "keep-alive",
+      "X-Accel-Buffering": "no",
       ...(origin ? { "Access-Control-Allow-Origin": origin } : { "Access-Control-Allow-Origin": "*" }),
     });
 
@@ -118,14 +119,14 @@ export async function buildApiServer(
     }
 
     if (detail.run.status !== "running") {
-      writeEvent("run_completed", detail.run);
+      writeEvent("done", detail.run);
       res.end();
       return;
     }
 
     const heartbeat = setInterval(() => {
       if (!res.writableEnded) {
-        res.write(": ping\n\n");
+        res.write(": heartbeat\n\n");
       }
     }, 15_000);
 
@@ -136,7 +137,7 @@ export async function buildApiServer(
         writeEvent("trace_step", step);
       },
       onComplete: (run) => {
-        writeEvent("run_completed", run);
+        writeEvent("done", run);
         cleanup();
         res.end();
       },
@@ -222,7 +223,7 @@ export async function buildApiServer(
     const result = await deps.retriever.ingestRunbook(
       parsed.data.doc_path,
       parsed.data.content,
-      parsed.data.visibility,
+      parsed.data.access_scope,
     );
     return reply.status(201).send(result);
   });

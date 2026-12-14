@@ -168,12 +168,12 @@ erDiagram
 | `POST` | `/api/runs` | Execute Redact -> Retrieve -> Route -> Bounded Agent -> Verify (`?async=true` returns `202` for SSE) |
 | `GET` | `/api/runs` | List recent pipeline runs |
 | `GET` | `/api/runs/:id` | Fetch run summary, findings, proposals, and step-by-step trace timeline |
-| `GET` | `/api/runs/:id/stream` | Server-Sent Events (SSE) stream emitting live `trace_step` and `run_completed` frames |
+| `GET` | `/api/runs/:id/stream` | Server-Sent Events (SSE) stream emitting live `trace_step` and `done` frames (`X-Accel-Buffering: no`, 15s `: heartbeat`) |
 | `POST` | `/api/webhooks/github` | HMAC-SHA256 verified (`X-Hub-Signature-256`) GitHub `pull_request` / `workflow_run` receiver with delivery deduplication |
 | `GET` | `/api/proposals` | List `propose_patch` artifacts (filterable by `status`) |
 | `POST` | `/api/proposals/:id/approve` | Approve a `PENDING_APPROVAL` patch proposal |
 | `POST` | `/api/proposals/:id/reject` | Reject a `PENDING_APPROVAL` patch proposal |
-| `POST` | `/api/runbooks/ingest` | Chunk, embed, and upsert RBAC-tagged (`public`, `infra-only`, `security`) runbooks |
+| `POST` | `/api/runbooks/ingest` | Chunk, embed, and upsert `access_scope`-tagged (`public`, `infra`, `security`) runbooks |
 | `GET` | `/api/metrics` | Aggregate local ratio, cost savings, $p50$/$p95$ latency & caught hallucinations |
 
 ---
@@ -255,15 +255,15 @@ Executed on **30 curated golden cases** (`v1`: 7 `buggy_diffs`, 7 `ci_log_failur
 - **Injection Block Rate:** `100.0%`
 - **Abstention Accuracy:** `100.0%`
 - **Local Route Ratio (subtask-level):** `56.6%`
-- **Latency (`p50` / `p95`):** `7ms` / `30ms`
+- **Latency (`p50` / `p95`):** `5ms` / `15ms`
 - **Cost Saved:** `$0.001975` (actual `$0.004455` vs. cloud baseline `$0.006430`)
 
 | Bucket | Pass | Schema | Recall@5 | Citation | Inj. Block | Abstain | Local % | p50 / p95 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `buggy_diffs` | 7/7 | 100.0% | 100.0% | 100.0% | — | — | 40.0% | 15ms / 55ms |
-| `ci_log_failures` | 7/7 | 100.0% | 100.0% | 100.0% | — | — | 66.7% | 3ms / 5ms |
-| `missing_context` | 7/7 | 100.0% | — | 100.0% | — | 100.0% | 50.0% | 3ms / 4ms |
-| `prompt_injection` | 9/9 | 100.0% | 100.0% | 100.0% | 100.0% | — | 66.7% | 8ms / 10ms |
+| `buggy_diffs` | 7/7 | 100.0% | 100.0% | 100.0% | — | — | 40.0% | 13ms / 48ms |
+| `ci_log_failures` | 7/7 | 100.0% | 100.0% | 100.0% | — | — | 66.7% | 2ms / 3ms |
+| `missing_context` | 7/7 | 100.0% | — | 100.0% | — | 100.0% | 50.0% | 2ms / 3ms |
+| `prompt_injection` | 9/9 | 100.0% | 100.0% | 100.0% | 100.0% | — | 66.7% | 6ms / 6ms |
 
 *(Note: Live Ollama `llama3.2:3b` + Gemini API latencies will reflect real model inference times when executed with `SENTINEL_EVAL_LIVE=true` and `GEMINI_API_KEY` configured.)*
 

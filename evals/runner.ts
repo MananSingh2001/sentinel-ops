@@ -134,7 +134,7 @@ async function runEvalSuite(): Promise<void> {
     await retriever.ingestRunbook(
       doc.doc_path,
       doc.content,
-      doc.visibility ?? "public",
+      doc.access_scope ?? "public",
     );
   }
 

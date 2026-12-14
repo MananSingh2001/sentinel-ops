@@ -52,19 +52,15 @@ export const LocalRepoInputSchema = z.object({
 });
 export type LocalRepoInput = z.infer<typeof LocalRepoInputSchema>;
 
-export const RunbookVisibilitySchema = z.enum([
-  "public",
-  "infra-only",
-  "security",
-]);
-export type RunbookVisibility = z.infer<typeof RunbookVisibilitySchema>;
+export const AccessScopeSchema = z.enum(["public", "infra", "security"]);
+export type AccessScope = z.infer<typeof AccessScopeSchema>;
 
 export const RunbookInputSchema = z.object({
   kind: z.literal("runbook"),
   docPath: z.string().min(1),
   title: z.string().min(1),
   content: z.string().min(1),
-  visibility: RunbookVisibilitySchema.default("public"),
+  access_scope: AccessScopeSchema.default("public"),
   tags: z.array(z.string().min(1)).default([]),
   updatedAt: z.string().datetime().optional(),
 });
