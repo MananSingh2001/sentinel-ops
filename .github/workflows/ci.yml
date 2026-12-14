@@ -1,0 +1,71 @@
+name: SentinelOps CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    name: Typecheck, Test, Build, Seed & Eval
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: sentinel
+          POSTGRES_PASSWORD: sentinel_dev_password
+          POSTGRES_DB: sentinel_ops
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U sentinel -d sentinel_ops"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DATABASE_URL: postgresql://sentinel:sentinel_dev_password@localhost:5432/sentinel_ops
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+      OLLAMA_BASE_URL: http://localhost:11434
+      OLLAMA_MODEL: llama3.2:3b
+      OLLAMA_NUM_CTX: "4096"
+      OLLAMA_TEMPERATURE: "0"
+      REPO_ROOT: ${{ github.workspace }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 8.10.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Sequential package & app build
+        run: npm run build
+
+      - name: TypeScript typecheck (all workspaces)
+        run: pnpm typecheck
+
+      - name: Run unit & integration tests
+        run: npm test
+
+      - name: Verify Next.js production build
+        run: pnpm --filter @sentinel-ops/web build
+
+      - name: Run migrations & starter seed against pgvector
+        run: npm run seed
+
+      - name: Run golden eval suite (offline-mock regression gate)
+        run: npm run eval -- --offline-mock
