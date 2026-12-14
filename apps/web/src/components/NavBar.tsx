@@ -14,7 +14,9 @@ import { checkApiHealth, listProposals } from "@/lib/api";
 
 export function NavBar() {
   const pathname = usePathname();
-  const [apiOnline, setApiOnline] = useState<boolean | null>(null);
+  const [apiMode, setApiMode] = useState<"checking" | "live" | "demo">(
+    "checking",
+  );
   const [pendingCount, setPendingCount] = useState<number>(0);
 
   useEffect(() => {
@@ -22,14 +24,12 @@ export function NavBar() {
     async function refreshStatus() {
       const health = await checkApiHealth();
       if (!active) return;
-      setApiOnline(Boolean(health?.ok));
-      if (health?.ok) {
-        try {
-          const pending = await listProposals("PENDING_APPROVAL");
-          if (active) setPendingCount(pending.length);
-        } catch {
-          // Ignore transient polling error
-        }
+      setApiMode(health.demoMode ? "demo" : "live");
+      try {
+        const pending = await listProposals("PENDING_APPROVAL");
+        if (active) setPendingCount(pending.length);
+      } catch {
+        // Ignore transient polling error
       }
     }
     void refreshStatus();
@@ -96,18 +96,18 @@ export function NavBar() {
         <div className="flex items-center gap-2 rounded-full border border-slate-800 bg-slate-900/70 px-3 py-1 text-xs">
           <Activity
             className={`h-3.5 w-3.5 ${
-              apiOnline === true
+              apiMode === "live"
                 ? "text-emerald-400"
-                : apiOnline === false
-                  ? "text-rose-400"
+                : apiMode === "demo"
+                  ? "text-sky-400"
                   : "text-slate-400"
             }`}
           />
           <span className="font-mono text-slate-300">
-            {apiOnline === true
+            {apiMode === "live"
               ? "API Connected"
-              : apiOnline === false
-                ? "API Offline"
+              : apiMode === "demo"
+                ? "Demo Replay Mode"
                 : "Checking API..."}
           </span>
         </div>

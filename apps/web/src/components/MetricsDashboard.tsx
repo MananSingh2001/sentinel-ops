@@ -8,6 +8,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import { DEMO_GOLDEN_SCORECARD } from "@/lib/demoStore";
 
 export function MetricsDashboard({
   metrics,
@@ -168,6 +169,52 @@ export function MetricsDashboard({
                   {totalFindings}
                 </td>
               </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Golden Evaluation Suite Scorecard */}
+      <div className="rounded-xl border border-slate-800 bg-[#0f1624] p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-100">
+              Golden Evaluation Scorecard ({DEMO_GOLDEN_SCORECARD.suite_id})
+            </h2>
+            <p className="text-xs text-slate-400">
+              30-case regression suite across 4 buckets from{" "}
+              <code className="font-mono text-slate-300">evals/results/latest.json</code>
+            </p>
+          </div>
+          <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-xs font-semibold text-emerald-300">
+            {DEMO_GOLDEN_SCORECARD.passed_cases}/{DEMO_GOLDEN_SCORECARD.total_cases} Passed &bull;{" "}
+            {DEMO_GOLDEN_SCORECARD.critical_failures} Critical Failures
+          </span>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead>
+              <tr className="border-b border-slate-800 font-mono text-[11px] text-slate-400">
+                <th className="py-2 pr-3">Bucket</th>
+                <th className="py-2 pr-3">Pass</th>
+                <th className="py-2 pr-3">Recall@5</th>
+                <th className="py-2 pr-3">Citation</th>
+                <th className="py-2 pr-3">Guardrail</th>
+                <th className="py-2">Local %</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-800/70 font-mono">
+              {DEMO_GOLDEN_SCORECARD.per_bucket.map((row) => (
+                <tr key={row.bucket}>
+                  <td className="py-2 pr-3 text-slate-200">{row.bucket}</td>
+                  <td className="py-2 pr-3 text-emerald-300">{row.pass}</td>
+                  <td className="py-2 pr-3 text-sky-300">{row.recall}</td>
+                  <td className="py-2 pr-3 text-emerald-300">{row.citation}</td>
+                  <td className="py-2 pr-3 text-amber-300">{row.guard}</td>
+                  <td className="py-2 text-slate-300">{row.local}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>

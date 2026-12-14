@@ -212,6 +212,8 @@ pnpm --filter @sentinel-ops/web start
 ```
 
 ### 4. Run Offline / Demo Mode (No Docker, Postgres, or API Keys Required)
+`apps/web` also includes an automatic `NEXT_PUBLIC_DEMO_MODE=true` (and unreachable-API fallback) replay store (`apps/web/src/lib/demoStore.ts`) so it can be deployed standalone on **Vercel** (Root Directory: `apps/web`) with zero backend dependencies.
+
 ```powershell
 # Terminal 1: API in demo mode + in-memory store
 $env:SENTINEL_DEMO_MODE="true"; $env:DATABASE_URL=""; node apps/api/dist/src/index.js

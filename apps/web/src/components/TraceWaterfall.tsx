@@ -19,6 +19,10 @@ import {
   Wrench,
 } from "lucide-react";
 import { getRunDetail, getRunStreamUrl } from "@/lib/api";
+import {
+  finalizeDemoReplayRun,
+  getDemoReplayTemplate,
+} from "@/lib/demoStore";
 
 export function TraceWaterfall({ detail: initialDetail }: { detail: RunDetailResponse }) {
   const [detail, setDetail] = useState<RunDetailResponse>(initialDetail);
@@ -37,6 +41,36 @@ export function TraceWaterfall({ detail: initialDetail }: { detail: RunDetailRes
   useEffect(() => {
     if (detail.run.status !== "running") {
       return;
+    }
+
+    // Demo replay mode: stream pre-recorded steps progressively like live SSE
+    if (detail.run.run_id.startsWith("demo-")) {
+      const template = getDemoReplayTemplate(detail.run.run_id);
+      if (!template) {
+        return;
+      }
+      setStreaming(true);
+      let index = 0;
+      const timer = setInterval(() => {
+        const nextStep = template.steps[index];
+        if (nextStep) {
+          index += 1;
+          setDetail((prev) => ({
+            ...prev,
+            steps: prev.steps.some((s) => s.step_id === nextStep.step_id)
+              ? prev.steps
+              : [...prev.steps, nextStep],
+          }));
+        } else {
+          clearInterval(timer);
+          setStreaming(false);
+          const finished = finalizeDemoReplayRun(detail.run.run_id);
+          if (finished) {
+            setDetail(finished);
+          }
+        }
+      }, 280);
+      return () => clearInterval(timer);
     }
 
     const source = new EventSource(getRunStreamUrl(detail.run.run_id));
