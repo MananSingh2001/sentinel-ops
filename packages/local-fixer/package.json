@@ -1,0 +1,29 @@
+{
+  "name": "@sentinel-ops/local-fixer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Slim isolated local fixer runner: imports FixHandoffBundle, inspects files via guarded MCP tools + local Ollama (llama3.2:3b), and applies patches only after human approval.",
+  "type": "module",
+  "main": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./dist/src/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsc -p tsconfig.test.json && node --test dist-test/test/*.test.js",
+    "cli": "node dist/src/cli.js",
+    "serve": "node dist/src/server.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@sentinel-ops/mcp-repo-server": "workspace:*",
+    "@sentinel-ops/shared": "workspace:*",
+    "dotenv": "^16.4.7",
+    "zod": "^3.24.2"
+  }
+}

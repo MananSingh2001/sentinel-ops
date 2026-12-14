@@ -8,10 +8,10 @@
     "node": ">=20.0.0"
   },
   "scripts": {
-    "build": "pnpm --filter @sentinel-ops/shared build && pnpm --filter @sentinel-ops/mcp-repo-server build && pnpm --filter @sentinel-ops/api build && pnpm --filter @sentinel-ops/evals build && pnpm --filter @sentinel-ops/web build",
+    "build": "pnpm --filter @sentinel-ops/shared build && pnpm --filter @sentinel-ops/mcp-repo-server build && pnpm --filter @sentinel-ops/local-fixer build && pnpm --filter @sentinel-ops/api build && pnpm --filter @sentinel-ops/evals build && pnpm --filter @sentinel-ops/web build",
     "typecheck": "pnpm -r typecheck",
     "typecheck:shared": "pnpm --filter @sentinel-ops/shared typecheck",
-    "test": "pnpm --filter @sentinel-ops/shared build && pnpm --filter @sentinel-ops/mcp-repo-server build && pnpm --filter @sentinel-ops/api build && pnpm --filter @sentinel-ops/mcp-repo-server test && pnpm --filter @sentinel-ops/api test && pnpm --filter @sentinel-ops/evals test",
+    "test": "pnpm --filter @sentinel-ops/shared build && pnpm --filter @sentinel-ops/shared test && pnpm --filter @sentinel-ops/mcp-repo-server build && pnpm --filter @sentinel-ops/mcp-repo-server test && pnpm --filter @sentinel-ops/local-fixer build && pnpm --filter @sentinel-ops/local-fixer test && pnpm --filter @sentinel-ops/api test && pnpm --filter @sentinel-ops/evals test && pnpm --filter @sentinel-ops/web test",
     "eval": "pnpm --filter @sentinel-ops/shared build && pnpm --filter @sentinel-ops/mcp-repo-server build && pnpm --filter @sentinel-ops/api build && pnpm --filter @sentinel-ops/evals build && node evals/dist/runner.js",
     "seed": "pnpm --filter @sentinel-ops/shared build && pnpm --filter @sentinel-ops/mcp-repo-server build && pnpm --filter @sentinel-ops/api build && tsc -p scripts/tsconfig.json && node scripts/dist/seed.js",
     "db:up": "docker compose up -d",

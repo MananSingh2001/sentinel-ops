@@ -7,6 +7,7 @@ import {
   Activity,
   BarChart3,
   CheckSquare,
+  Globe,
   ShieldCheck,
   Terminal,
 } from "lucide-react";
@@ -42,6 +43,7 @@ export function NavBar() {
 
   const navItems = [
     { href: "/", label: "Run Workbench", icon: Terminal },
+    { href: "/scan", label: "GitHub Scanner", icon: Globe },
     { href: "/approvals", label: "Approval Queue", icon: CheckSquare, badge: pendingCount },
     { href: "/metrics", label: "Eval & Cost", icon: BarChart3 },
   ];

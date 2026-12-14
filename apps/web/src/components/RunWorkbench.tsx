@@ -171,6 +171,13 @@ export function RunWorkbench({ initialRuns }: { initialRuns: RunRecord[] }) {
             <Sparkles className="h-3.5 w-3.5" />
             Cloud: Gemini Escalation
           </span>
+          <Link
+            href="/scan"
+            className="inline-flex items-center gap-1.5 rounded border border-slate-700 bg-slate-900 px-2.5 py-1 font-medium text-slate-200 transition hover:border-emerald-500/50 hover:text-emerald-300"
+          >
+            Scan Public GitHub Repo
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
         </div>
       </section>
 

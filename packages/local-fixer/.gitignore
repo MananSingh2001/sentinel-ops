@@ -1,0 +1,5 @@
+.env
+dist/
+dist-test/
+.sentinel-approvals.json
+node_modules/

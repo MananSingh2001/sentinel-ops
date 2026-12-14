@@ -11,3 +11,4 @@ evals/results/tmp*
 *.log
 *.tsbuildinfo
 postgres-data/
+.sentinel-approvals.json
