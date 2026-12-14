@@ -1,0 +1,19 @@
+{
+  "name": "@sentinel-ops/evals",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SentinelOps automated golden evaluation suite and scorers",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "eval": "tsc -p tsconfig.build.json && node dist/runner.js",
+    "test": "tsc -p tsconfig.test.json && node --test dist-test/test/*.test.js"
+  },
+  "dependencies": {
+    "@sentinel-ops/api": "workspace:*",
+    "@sentinel-ops/mcp-repo-server": "workspace:*",
+    "@sentinel-ops/shared": "workspace:*",
+    "zod": "^3.24.2"
+  }
+}

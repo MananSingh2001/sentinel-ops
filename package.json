@@ -8,11 +8,12 @@
     "node": ">=20.0.0"
   },
   "scripts": {
-    "build": "pnpm --filter @sentinel-ops/shared build && pnpm --filter @sentinel-ops/mcp-repo-server build && pnpm --filter @sentinel-ops/api build",
+    "build": "pnpm --filter @sentinel-ops/shared build && pnpm --filter @sentinel-ops/mcp-repo-server build && pnpm --filter @sentinel-ops/api build && pnpm --filter @sentinel-ops/evals build && pnpm --filter @sentinel-ops/web build",
     "typecheck": "pnpm -r typecheck",
     "typecheck:shared": "pnpm --filter @sentinel-ops/shared typecheck",
-    "test": "pnpm --filter @sentinel-ops/shared build && pnpm --filter @sentinel-ops/mcp-repo-server build && pnpm --filter @sentinel-ops/mcp-repo-server test && pnpm --filter @sentinel-ops/api test",
-    "eval": "echo \"Eval runner will be implemented in Milestone 5\"",
+    "test": "pnpm --filter @sentinel-ops/shared build && pnpm --filter @sentinel-ops/mcp-repo-server build && pnpm --filter @sentinel-ops/api build && pnpm --filter @sentinel-ops/mcp-repo-server test && pnpm --filter @sentinel-ops/api test && pnpm --filter @sentinel-ops/evals test",
+    "eval": "pnpm --filter @sentinel-ops/shared build && pnpm --filter @sentinel-ops/mcp-repo-server build && pnpm --filter @sentinel-ops/api build && pnpm --filter @sentinel-ops/evals build && node evals/dist/runner.js",
+    "seed": "pnpm --filter @sentinel-ops/shared build && pnpm --filter @sentinel-ops/mcp-repo-server build && pnpm --filter @sentinel-ops/api build && tsc -p scripts/tsconfig.json && node scripts/dist/seed.js",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down"
   },
